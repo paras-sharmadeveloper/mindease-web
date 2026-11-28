@@ -267,6 +267,8 @@ td .sub { display: block; color: var(--grey60); font-size: 13px; }
 .windows { display: flex; flex-direction: column; gap: 10px; }
 .window { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .window .input { width: 150px; height: 46px; padding: 0 16px; }
+.slot-preview { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
+.slot-preview .chip { font-variant-numeric: tabular-nums; }
 
 /* ---------- Modal ---------- */
 .modal { border: 0; border-radius: 28px; padding: 0; width: min(600px, calc(100vw - 32px)); background: var(--white); color: var(--ink); box-shadow: 0 30px 80px rgba(40, 25, 15, .25); }

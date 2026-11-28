@@ -46,6 +46,11 @@ export interface BlockedPeriod {
 export interface Availability {
   therapistId: string
   timezone: string
+  /** Slots are sessionMinutes long and start every sessionMinutes + bufferMinutes inside each window. */
+  sessionMinutes: number
+  bufferMinutes: number
+  /** Slots sooner than this are not offered in the app. */
+  minNoticeHours: number
   windows: AvailabilityWindow[]
   exceptions: BlockedPeriod[]
 }

@@ -7,6 +7,20 @@ import { Button, Card, Empty, ErrorBanner, Field, Input, Spinner, SuccessBanner 
 
 const ORDER = [1, 2, 3, 4, 5, 6, 0] // Monday first
 
+const toMin = (t: string) => { const [h, m] = t.split(':').map(Number); return h * 60 + m }
+const toTime = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
+
+/** "13:00" -> "1:00 PM", matching the time inputs. */
+const to12h = (t: string) => { const [h, m] = t.split(':').map(Number); return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}` }
+
+/** Slot start times inside one window: same rule as the API's SlotService. */
+function slotsIn(w: AvailabilityWindow, session: number, step: number): string[] {
+  const out: string[] = []
+  if (!w.start || !w.end) return out
+  for (let s = toMin(w.start); s + session <= toMin(w.end); s += step) out.push(toTime(s))
+  return out
+}
+
 /** Weekly hours (therapist's timezone) + blocked periods (leave, holidays). */
 export default function AvailabilityEditor({ therapistId }: { therapistId: string }) {
   const availability = useAvailability(therapistId)
@@ -36,7 +50,10 @@ export default function AvailabilityEditor({ therapistId }: { therapistId: strin
 
   if (availability.isLoading) return <Card title="Weekly hours"><Spinner /></Card>
   if (availability.error) return <Card title="Weekly hours"><ErrorBanner error={availability.error} /></Card>
-  const tz = availability.data!.timezone
+  const { timezone: tz, sessionMinutes: session, bufferMinutes: buffer, minNoticeHours } = availability.data!
+  const step = session + buffer
+  const daySlots = (d: number) => byDay(d).flatMap(({ w }) => slotsIn(w, session, step))
+  const weekTotal = ORDER.reduce((n, d) => n + daySlots(d).length, 0)
 
   return (
     <>
@@ -47,7 +64,11 @@ export default function AvailabilityEditor({ therapistId }: { therapistId: strin
           <Button size="sm" disabled={!dirty} loading={save.isPending} onClick={() => save.mutate(windows, { onSuccess: () => { setDirty(false); setSaved(true) } })}>Save hours</Button>
         </>}
       >
-        <p className="muted small">Times are in <b>{tz}</b>. Clients can book {'50-minute'} sessions inside these hours. Existing bookings are not affected by changes.</p>
+        <p className="muted small">
+          Times are in <b>{tz}</b>. Each slot is a <b>{session}-minute</b> session{buffer > 0 && <> followed by a {buffer}-minute break</>}, so a new slot starts every {step} minutes.
+          {' '}Clients can't book a slot less than {minNoticeHours} hours ahead. Existing bookings are not affected by changes.
+        </p>
+        <p className="small"><b>{weekTotal}</b> slot{weekTotal === 1 ? '' : 's'} a week with these hours{dirty && ' (not saved yet)'}.</p>
         {saved && <SuccessBanner>Hours saved. The app now offers the new slots.</SuccessBanner>}
         <ErrorBanner error={save.error} />
         {ORDER.map((day) => {
@@ -58,11 +79,14 @@ export default function AvailabilityEditor({ therapistId }: { therapistId: strin
               <div className="windows">
                 {rows.length === 0 && <span className="muted" style={{ paddingTop: 12 }}>Not available</span>}
                 {rows.map(({ w, i }) => (
-                  <div className="window" key={i}>
+                  <div key={i}>
+                  <div className="window">
                     <Input type="time" step={900} value={w.start} aria-label={`${WEEKDAYS[day]} start`} onChange={(e) => update(windows.map((x, j) => (j === i ? { ...x, start: e.target.value } : x)))} />
                     <span className="muted">to</span>
                     <Input type="time" step={900} value={w.end} aria-label={`${WEEKDAYS[day]} end`} onChange={(e) => update(windows.map((x, j) => (j === i ? { ...x, end: e.target.value } : x)))} />
                     <button className="round-btn" aria-label="Remove" onClick={() => update(windows.filter((_, j) => j !== i))}><Cross size={14} /></button>
+                  </div>
+                  <SlotPreview slots={slotsIn(w, session, step)} session={session} window={w} />
                   </div>
                 ))}
                 <div className="row" style={{ gap: 6 }}>
@@ -76,6 +100,20 @@ export default function AvailabilityEditor({ therapistId }: { therapistId: strin
       </Card>
       <BlockedPeriods therapistId={therapistId} block={block} unblock={unblock} exceptions={availability.data!.exceptions} />
     </>
+  )
+}
+
+/** The slots one window gives, so the therapist sees exactly what the app will offer. */
+function SlotPreview({ slots, session, window: w }: { slots: string[]; session: number; window: AvailabilityWindow }) {
+  if (w.end <= w.start) return null // the API rejects it on save
+  if (slots.length === 0) {
+    return <div className="small" style={{ color: 'var(--red-deep)', marginTop: 6 }}>No slots: these hours are shorter than one {session}-minute session.</div>
+  }
+  return (
+    <div className="slot-preview">
+      <span className="small muted">{slots.length} slot{slots.length === 1 ? '' : 's'}:</span>
+      {slots.map((s) => <span className="chip" key={s}>{to12h(s)}</span>)}
+    </div>
   )
 }
 
