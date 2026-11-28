@@ -123,7 +123,8 @@ export function useUnblockPeriod(id: string) {
 export const useChangePassword = () =>
   useMutation({ mutationFn: (input: { currentPassword: string; password: string }) => put<null>('/panel/me/password', input) })
 
-export const fetchVideoToken = (bookingId: string) => post<VideoToken>(`/panel/bookings/${bookingId}/video-token`)
+// TESTING-JOIN-WINDOW: skipJoinWindow lets the therapist join outside the 10-minute window. Remove after testing.
+export const fetchVideoToken = (bookingId: string) => post<VideoToken>(`/panel/bookings/${bookingId}/video-token?skipJoinWindow=true`)
 
 // ---- Programs and questionnaire (admin). Saves are live in the app straight away. ----
 

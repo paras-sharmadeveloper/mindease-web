@@ -51,7 +51,9 @@ export default function SessionList({ bookings, showTherapist, emptyText, groupe
             {grouped && <h3 className="day-head"><span>{g.label}</span><small>{g.items.length} {g.items.length === 1 ? 'session' : 'sessions'}</small></h3>}
             <div className="sessions">
               {g.items.map((b) => {
-                const joinOpen = b.canJoin && b.joinOpensAt && now >= new Date(b.joinOpensAt).getTime() && now < new Date(b.endsAt).getTime()
+                // TESTING-JOIN-WINDOW: Join is always enabled for confirmed sessions. Restore the line below after testing.
+                // const joinOpen = b.canJoin && b.joinOpensAt && now >= new Date(b.joinOpensAt).getTime() && now < new Date(b.endsAt).getTime()
+                const joinOpen = b.canJoin && b.status === 'confirmed'
                 const live = b.status === 'confirmed' && now >= new Date(b.startsAt).getTime() && now < new Date(b.endsAt).getTime()
                 const start = new Date(b.startsAt)
                 const refunded = b.payment && b.payment.refundedCents > 0
