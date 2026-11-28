@@ -68,20 +68,26 @@ export default function Call() {
     leaving.current = false
     try {
       const t = await fetchVideoToken(id)
-      const c = client.current ?? ZoomVideo.createClient()
-      client.current = c
-      await c.init('en-US', 'Global', { patchJsMedia: true, leaveOnPageUnload: true })
+      // Init and listeners once per client: Rejoin reuses the client, so registering again would
+      // run every handler twice. The client is kept only after init succeeds, so a failed first
+      // attempt starts clean.
+      let c = client.current
+      if (!c) {
+        c = ZoomVideo.createClient()
+        await c.init('en-US', 'Global', { patchJsMedia: true, leaveOnPageUnload: true })
 
-      c.on('user-added', syncRemote)
-      c.on('user-removed', syncRemote)
-      c.on('user-updated', syncRemote)
-      c.on('peer-video-state-change', syncRemote)
-      c.on('connection-change', (p) => {
-        if (p.state === 'Reconnecting') setPhase('reconnecting')
-        else if (p.state === 'Connected') setPhase('in-call')
-        else if (p.state === 'Closed' && !leaving.current) setPhase(p.reason === 'ended by host' ? 'ended' : 'failed')
-        else if (p.state === 'Fail') { setError('The connection was lost.'); setPhase('failed') }
-      })
+        c.on('user-added', syncRemote)
+        c.on('user-removed', syncRemote)
+        c.on('user-updated', syncRemote)
+        c.on('peer-video-state-change', syncRemote)
+        c.on('connection-change', (p) => {
+          if (p.state === 'Reconnecting') setPhase('reconnecting')
+          else if (p.state === 'Connected') setPhase('in-call')
+          else if (p.state === 'Closed' && !leaving.current) setPhase(p.reason === 'ended by host' ? 'ended' : 'failed')
+          else if (p.state === 'Fail') { setError('The connection was lost.'); setPhase('failed') }
+        })
+        client.current = c
+      }
 
       await c.join(t.sessionName, t.token, t.displayName)
       stream.current = c.getMediaStream()
