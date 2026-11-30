@@ -89,6 +89,9 @@ export default function SessionList({ bookings, showTherapist, emptyText, groupe
 
                       {b.focus?.length > 0 && <div className="chips">{b.focus.map((f) => <span className="chip" key={f.key}>{f.label}</span>)}</div>}
                       {b.notes && <div className="note-box"><Note size={16} /><span><b>Client note</b>{b.notes}</span></div>}
+                      {b.rescheduledAt && b.status !== 'cancelled' && (
+                        <div className="small muted">Rescheduled by the client on {fmtDate(b.rescheduledAt)} at {fmtTime(b.rescheduledAt)}.</div>
+                      )}
                       {b.video && (
                         <div className="small muted">
                           Video call: {b.video.endedAt && b.video.durationSeconds != null ? `${Math.round(b.video.durationSeconds / 60)} min` : 'in progress'}

@@ -65,6 +65,7 @@ export interface Booking {
   /** Plain-English version of cancelReason, worded for the viewer. */
   cancelReasonLabel: string | null
   cancelledAt: string | null
+  rescheduledAt: string | null
   startsAt: string
   endsAt: string
   client: { name: string; email: string }
